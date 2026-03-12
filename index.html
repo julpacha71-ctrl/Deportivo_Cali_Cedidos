@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Gestión de Cedidos - Deportivo Cali</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root { 
+            --dc-green: #006341; 
+            --dc-gold: #c5a35d; 
+            --dc-dark: #0a0a0a;
+            --border: #cccccc; 
+        }
+        
+        body { font-family: 'Urbanist', sans-serif; margin: 0; padding: 0; background: #222; color: #333; }
+        
+        /* Toolbar Superior Estilo Pro */
+        .toolbar-top { 
+            background: var(--dc-dark); 
+            padding: 15px; 
+            display: flex; 
+            gap: 15px; 
+            justify-content: center;
+            border-bottom: 3px solid var(--dc-green);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .toolbar-top select, .toolbar-top button {
+            padding: 10px;
+            border-radius: 5px;
+            border: 1px solid #444;
+            font-weight: bold;
+        }
+
+        .btn-save { background: var(--dc-gold); color: #000; cursor: pointer; }
+        .btn-pdf { background: var(--dc-green); color: white; cursor: pointer; }
+
+        /* Contenedor del Documento A4 */
+        #documento {
+            background: white;
+            width: 210mm;
+            min-height: 296mm; 
+            margin: 20px auto;
+            padding: 10mm 12mm;
+            box-sizing: border-box;
+            border-top: 8px solid var(--dc-green);
+            box-shadow: 0 0 20px rgba(0,0,0,0.5);
+            position: relative;
+        }
+
+        .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--dc-green); padding-bottom: 5px; margin-bottom: 10px; }
+        .header h1 { color: var(--dc-green); font-size: 18pt; margin: 0; text-transform: uppercase; }
+        
+        h3 { background: var(--dc-green); color: white; font-size: 9pt; padding: 4px 10px; text-transform: uppercase; margin: 10px 0 5px 0; border-radius: 2px; }
+        
+        table { width: 100%; border-collapse: collapse; table-layout: fixed; margin-bottom: 5px; }
+        td { padding: 2px 5px; vertical-align: top; }
+        label { display: block; font-size: 7pt; font-weight: bold; color: var(--dc-green); text-transform: uppercase; margin-bottom: 2px; }
+        
+        input, select, textarea { 
+            width: 100%; padding: 5px; border: 1px solid var(--border); 
+            font-size: 8.5pt; box-sizing: border-box; font-family: inherit; 
+        }
+
+        .player-profile { display: flex; gap: 15px; background: #f9f9f9; padding: 10px; border-radius: 5px; align-items: center; margin-bottom: 10px; }
+        .player-photo { width: 80px; height: 80px; background: #ddd; border: 2px solid var(--dc-green); display: flex; align-items: center; justify-content: center; font-size: 8pt; color: #666; font-weight: bold; text-align: center; }
+
+        .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 5px; }
+        .stat-box { border: 1px solid #ddd; padding: 5px; text-align: center; background: #fff; }
+        .stat-box input { text-align: center; font-size: 11pt; font-weight: bold; color: var(--dc-green); border: none; }
+
+        .analisis-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        textarea { height: 60px; resize: none; }
+
+        .historial-table { font-size: 8pt; margin-top: 10px; }
+        .historial-table th { background: #eee; color: var(--dc-green); padding: 4px; text-align: left; }
+        .historial-table td { border-bottom: 1px solid #eee; padding: 4px; }
+
+        .conclusion-box { 
+            margin-top: 10px; padding: 10px; background: #e9f5ee; 
+            border: 2px solid var(--dc-green); border-radius: 5px;
+        }
+
+        @media print { .toolbar-top, .no-print { display: none !important; } #documento { margin: 0; box-shadow: none; } }
+    </style>
+</head>
+<body>
+
+<div class="toolbar-top">
+    <div style="color: white; align-self: center; font-weight: bold; color: var(--dc-gold);">CENTRAL DE CEDIDOS</div>
+    <select id="selectorJugador" onchange="cargarJugador()">
+        <option value="">Seleccionar Jugador...</option>
+        <option value="freilin">Freilin Moreno (Bogotá FC)</option>
+        <option value="jaider">Jaider Moreno (Inter Palmira)</option>
+        <option value="ronald">Ronald Rodallega (Inter Palmira)</option>
+        <option value="jhon">Jhon Barreiro (Orsomarso)</option>
+        <option value="kleiton">Kleiton Cuellar (Real Cundinamarca)</option>
+        <option value="roberth">Roberth Patiño (Zamora)</option>
+    </select>
+    <select id="selectorMes" onchange="cargarInformeMes()">
+        <option>Enero</option><option>Febrero</option><option>Marzo</option>
+        <option>Abril</option><option>Mayo</option><option>Junio</option>
+        <option>Julio</option><option>Agosto</option><option>Septiembre</option>
+        <option>Octubre</option><option>Noviembre</option><option>Diciembre</option>
+    </select>
+    <button class="btn-save" onclick="guardarDatos()">💾 Guardar Informe</button>
+    <button class="btn-pdf" onclick="descargarPDF()">📥 Exportar PDF</button>
+</div>
+
+<div id="documento">
+    <div class="header">
+        <div>
+            <h1>Secretaría Técnica</h1>
+            <p style="margin:0; font-size: 9pt; color: #444;">DEPORTIVO CALI - Informe de Seguimiento Individual</p>
+        </div>
+        <div style="border: 2px solid var(--dc-green); padding: 5px; font-size: 8pt; color: var(--dc-green); font-weight: bold;">CASA VERDE</div>
+    </div>
+
+    <div class="player-profile">
+        <div class="player-photo">FOTO<br>JUGADOR</div>
+        <div style="flex-grow: 1;">
+            <table style="margin: 0;">
+                <tr>
+                    <td><label>Nombre</label><input type="text" id="p_nombre" readonly></td>
+                    <td><label>Club Destino</label><input type="text" id="p_club" readonly></td>
+                </tr>
+                <tr>
+                    <td><label>Posición</label><input type="text" id="p_pos" readonly></td>
+                    <td><label>Edad / F.Nac</label><input type="text" id="p_edad" readonly></td>
+                </tr>
+            </table>
+        </div>
+    </div>
+
+    <h3>Seguimiento Mensual - <span id="labelMes">Enero</span></h3>
+    <table>
+        <tr>
+            <td><label>Scout Responsable</label><input type="text" id="f_scout"></td>
+            <td><label>Fecha de Registro</label><input type="date" id="f_fecha"></td>
+            <td><label>Valoración Mes (1-5)</label><input type="number" id="f_val_mes" min="1" max="5" onchange="actualizarEstadisticas()"></td>
+        </tr>
+    </table>
+    <table>
+        <tr>
+            <td><label>Partidos Jugados (Mes)</label><input type="number" id="f_pj_mes" onchange="actualizarEstadisticas()"></td>
+            <td><label>Minutos Totales (Mes)</label><input type="number" id="f_min_mes" onchange="actualizarEstadisticas()"></td>
+        </tr>
+    </table>
+
+    <div class="analisis-grid">
+        <div>
+            <label>Puntos Fuertes ✔</label>
+            <textarea id="f_fuertes"></textarea>
+            <label>A Corregir ⚠️</label>
+            <textarea id="f_corregir"></textarea>
+        </div>
+        <div>
+            <label>Estado Físico ☑</label>
+            <textarea id="f_fisico"></textarea>
+            <label>Alertas / Lesiones ⚠️</label>
+            <textarea id="f_alertas"></textarea>
+        </div>
+    </div>
+
+    <h3>Estadísticas de Temporada (Acumulado)</h3>
+    <div class="stats-grid">
+        <div class="stat-box"><label>PJ Totales</label><input type="text" id="st_pj" readonly></div>
+        <div class="stat-box"><label>Min Totales</label><input type="text" id="st_min" readonly></div>
+        <div class="stat-box"><label>Prom. Val</label><input type="text" id="st_prom" readonly></div>
+        <div class="stat-box"><label>Tendencia</label><input type="text" id="st_tendencia" readonly></div>
+    </div>
+
+    <h3>Evaluación de Rendimiento (Dimensiones 1-5)</h3>
+    <div class="stats-grid">
+        <div class="stat-box"><label>Técnico</label><input type="number" id="dim_tec" min="1" max="5" onchange="calcularConclusion()"></div>
+        <div class="stat-box"><label>Táctico</label><input type="number" id="dim_tac" min="1" max="5" onchange="calcularConclusion()"></div>
+        <div class="stat-box"><label>Físico</label><input type="number" id="dim_fis" min="1" max="5" onchange="calcularConclusion()"></div>
+        <div class="stat-box"><label>Psicológico</label><input type="number" id="dim_psi" min="1" max="5" onchange="calcularConclusion()"></div>
+    </div>
+
+    <div class="conclusion-box">
+        <label>📊 Decisión Recomendada (Automatizada)</label>
+        <div id="conclusion_texto" style="font-weight: bold; font-size: 12pt; color: var(--dc-green); margin-top: 5px;">
+            Seleccione un jugador y complete las dimensiones para generar recomendación.
+        </div>
+    </div>
+
+    <div class="no-print">
+        <h3>Historial de Informes</h3>
+        <table class="historial-table">
+            <thead>
+                <tr>
+                    <th>Mes</th>
+                    <th>PJ</th>
+                    <th>Minutos</th>
+                    <th>Val.</th>
+                    <th>Observaciones</th>
+                </tr>
+            </thead>
+            <tbody id="historialBody"></tbody>
+        </table>
+    </div>
+
+    <div class="footer">
+        <span>Secretaría Técnica Deportivo Cali</span>
+        <span>Generado: <span id="pdf_fecha">--/--/----</span></span>
+    </div>
+</div>
+
+<script>
+    const dbJugadores = {
+        freilin: { nombre: "Freilin Moreno", pos: "Defensor", club: "Bogotá FC", edad: "20 años (2005)", data: {} },
+        jaider: { nombre: "Jaider Moreno", pos: "Delantero", club: "Inter Palmira", edad: "20 años (2005)", data: {} },
+        ronald: { nombre: "Ronald Rodallega", pos: "Mediocentro", club: "Inter Palmira", edad: "18 años (2007)", data: {} },
+        jhon: { nombre: "Jhon Barreiro", pos: "Defensor", club: "Orsomarso", edad: "20 años (2005)", data: {} },
+        kleiton: { nombre: "Kleiton Cuellar", pos: "Delantero", club: "Real Cundinamarca", edad: "22 años (2004)", data: {} },
+        roberth: { nombre: "Roberth Patiño", pos: "Extremo", club: "Zamora (VEN)", edad: "20 años (2005)", data: {} }
+    };
+
+    function cargarJugador() {
+        const id = document.getElementById('selectorJugador').value;
+        if(!id) return;
+
+        const p = dbJugadores[id];
+        document.getElementById('p_nombre').value = p.nombre;
+        document.getElementById('p_club').value = p.club;
+        document.getElementById('p_pos').value = p.pos;
+        document.getElementById('p_edad').value = p.edad;
+
+        // Cargar dimensiones y datos acumulados de LocalStorage
+        const savedData = JSON.parse(localStorage.getItem(`dc_cedido_${id}`)) || { informes: {}, dimensiones: { tec:3, tac:3, fis:3, psi:3 } };
+        p.data = savedData;
+
+        document.getElementById('dim_tec').value = p.data.dimensiones.tec;
+        document.getElementById('dim_tac').value = p.data.dimensiones.tac;
+        document.getElementById('dim_fis').value = p.data.dimensiones.fis;
+        document.getElementById('dim_psi').value = p.data.dimensiones.psi;
+
+        cargarInformeMes();
+        actualizarEstadisticas();
+    }
+
+    function cargarInformeMes() {
+        const id = document.getElementById('selectorJugador').value;
+        const mes = document.getElementById('selectorMes').value;
+        document.getElementById('labelMes').innerText = mes;
+        
+        limpiarCamposMes();
+        
+        if(id && dbJugadores[id].data.informes[mes]) {
+            const inf = dbJugadores[id].data.informes[mes];
+            document.getElementById('f_scout').value = inf.scout || "";
+            document.getElementById('f_fecha').value = inf.fecha || "";
+            document.getElementById('f_val_mes').value = inf.val || "";
+            document.getElementById('f_pj_mes').value = inf.pj || "";
+            document.getElementById('f_min_mes').value = inf.min || "";
+            document.getElementById('f_fuertes').value = inf.fuertes || "";
+            document.getElementById('f_corregir').value = inf.corregir || "";
+            document.getElementById('f_fisico').value = inf.fisico || "";
+            document.getElementById('f_alertas').value = inf.alertas || "";
+        }
+    }
+
+    function limpiarCamposMes() {
+        const campos = ['f_scout', 'f_fecha', 'f_val_mes', 'f_pj_mes', 'f_min_mes', 'f_fuertes', 'f_corregir', 'f_fisico', 'f_alertas'];
+        campos.forEach(c => document.getElementById(c).value = "");
+    }
+
+    function guardarDatos() {
+        const id = document.getElementById('selectorJugador').value;
+        const mes = document.getElementById('selectorMes').value;
+        if(!id) return alert("Seleccione un jugador primero");
+
+        const p = dbJugadores[id];
+        
+        // Guardar informe mensual
+        p.data.informes[mes] = {
+            scout: document.getElementById('f_scout').value,
+            fecha: document.getElementById('f_fecha').value,
+            val: parseFloat(document.getElementById('f_val_mes').value) || 0,
+            pj: parseInt(document.getElementById('f_pj_mes').value) || 0,
+            min: parseInt(document.getElementById('f_min_mes').value) || 0,
+            fuertes: document.getElementById('f_fuertes').value,
+            corregir: document.getElementById('f_corregir').value,
+            fisico: document.getElementById('f_fisico').value,
+            alertas: document.getElementById('f_alertas').value
+        };
+
+        // Guardar dimensiones
+        p.data.dimensiones = {
+            tec: document.getElementById('dim_tec').value,
+            tac: document.getElementById('dim_tac').value,
+            fis: document.getElementById('dim_fis').value,
+            psi: document.getElementById('dim_psi').value
+        };
+
+        localStorage.setItem(`dc_cedido_${id}`, JSON.stringify(p.data));
+        actualizarEstadisticas();
+        alert("Información de " + p.nombre + " guardada exitosamente.");
+    }
+
+    function actualizarEstadisticas() {
+        const id = document.getElementById('selectorJugador').value;
+        if(!id) return;
+        
+        const informes = dbJugadores[id].data.informes;
+        let totalMin = 0;
+        let totalPJ = 0;
+        let sumVal = 0;
+        let countVal = 0;
+        let htmlHistorial = "";
+
+        for (let m in informes) {
+            const inf = informes[m];
+            totalMin += parseInt(inf.min || 0);
+            totalPJ += parseInt(inf.pj || 0);
+            if(inf.val > 0) {
+                sumVal += parseFloat(inf.val);
+                countVal++;
+            }
+            htmlHistorial += `<tr><td>${m}</td><td>${inf.pj}</td><td>${inf.min}</td><td>${inf.val}</td><td>${inf.fuertes.substring(0,30)}...</td></tr>`;
+        }
+
+        document.getElementById('st_pj').value = totalPJ;
+        document.getElementById('st_min').value = totalMin;
+        document.getElementById('st_prom').value = countVal > 0 ? (sumVal/countVal).toFixed(2) : "0.00";
+        document.getElementById('historialBody').innerHTML = htmlHistorial;
+        
+        calcularConclusion();
+    }
+
+    function calcularConclusion() {
+        const t = parseFloat(document.getElementById('dim_tec').value) || 0;
+        const ta = parseFloat(document.getElementById('dim_tac').value) || 0;
+        const f = parseFloat(document.getElementById('dim_fis').value) || 0;
+        const p = parseFloat(document.getElementById('dim_psi').value) || 0;
+        
+        const promedio = (t + ta + f + p) / 4;
+        let recomendacion = "";
+        let color = "";
+
+        if(promedio >= 4) {
+            recomendacion = "🟢 RECOMENDACIÓN: TRAER DE VUELTA AL DEPORTIVO CALI";
+            color = "#006341";
+        } else if (promedio >= 2.5) {
+            recomendacion = "🟡 RECOMENDACIÓN: SEGUIR EN PRÉSTAMO / SEGUIMIENTO";
+            color = "#b58d3d";
+        } else if (promedio > 0) {
+            recomendacion = "🔴 RECOMENDACIÓN: EVALUAR SALIDA O NUEVO PRÉSTAMO";
+            color = "#a00";
+        }
+
+        const box = document.getElementById('conclusion_texto');
+        box.innerText = recomendacion;
+        box.style.color = color;
+        document.getElementById('pdf_fecha').innerText = new Date().toLocaleDateString();
+    }
+
+    function descargarPDF() {
+        const element = document.getElementById('documento');
+        const opt = {
+            margin: 0,
+            filename: 'Seguimiento_Cedido_Cali.pdf',
+            image: { type: 'jpeg', quality: 0.98 },
+            html2canvas: { scale: 2 },
+            jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+        };
+        html2pdf().set(opt).from(element).save();
+    }
+</script>
+</body>
+</html>
